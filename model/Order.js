@@ -1,0 +1,31 @@
+const mongoose = require("mongoose");
+const Schema = mongoose.Schema;
+const orderSchema = Schema(
+  {
+    userId: { type: mongoose.ObjectId, ref: User },
+    status: { type: String, default: "preparing" },
+    totalPrice: { type: Number, required: true, default: 0 },
+    shipto: { type: Object, required: true },
+    contact: { type: Object, require: true },
+    orderNum: { type: String },
+    items: [
+      {
+        productId: { type: mongoose.ObjectId, ref: product },
+        price: { type: Number, required: true },
+        qty: { type: Number, required: true, default: 1 },
+        size: { type: String, required: true },
+      },
+    ],
+  },
+  { timestamps: true },
+);
+orderSchema.methods.toJSON = function () {
+  const obj = this._doc;
+  delete obj.__v;
+  delete obj.updateAt;
+  delete obj.createAt;
+  return obj;
+};
+
+const Order = mongoose.model("Order", orderSchema);
+module.exports = Order;
