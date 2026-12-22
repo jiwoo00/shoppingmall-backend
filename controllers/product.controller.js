@@ -2,7 +2,7 @@ const Product = require("../model/Product");
 
 productController = {};
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 12;
 productController.createProduct = async (req, res) => {
   try {
     const { sku, name, image, category, description, price, stock, status } =
@@ -90,5 +90,40 @@ productController.getProductById = async (req, res) => {
   } catch (error) {
     res.status(400).json({ status: "fail", error: error.message });
   }
+};
+
+productController.checkStock = async (item) => {
+  try {
+    const product = await Product.findById(item.productId);
+    if (product.stock[item.size] < item.qty) {
+      return {
+        isVerify: false,
+        message: `${product.name}의${item.size}사이즈 재고가 부족합니다`,
+      };
+    } else {
+      const newStock = { ...product.stock };
+      newStock[item.size] -= item.qty;
+      product.stock = newStock;
+      await product.save();
+      return { isVerify: true };
+    }
+  } catch (error) {
+    res.status(400).json({ status: "fail", error: error.message });
+  }
+};
+
+productController.checkItemListStock = async (itemList) => {
+  const insufficientStockItems = [];
+  await Promise.all(
+    itemList.map(async (item) => {
+      const stockCheck = await productController.checkStock(item);
+      if (!stockCheck.isVerify) {
+        insufficientStockItems.push({ item, message: stockCheck.message });
+      }
+      return stockCheck;
+    }),
+  );
+
+  return insufficientStockItems;
 };
 module.exports = productController;

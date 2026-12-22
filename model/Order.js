@@ -1,16 +1,17 @@
 const mongoose = require("mongoose");
+const Cart = require("./Cart");
 const Schema = mongoose.Schema;
 const orderSchema = Schema(
   {
-    userId: { type: mongoose.ObjectId, ref: User },
+    userId: { type: mongoose.ObjectId, ref: "User" },
     status: { type: String, default: "preparing" },
     totalPrice: { type: Number, required: true, default: 0 },
-    shipto: { type: Object, required: true },
+    shipTo: { type: Object, required: true },
     contact: { type: Object, require: true },
     orderNum: { type: String },
     items: [
       {
-        productId: { type: mongoose.ObjectId, ref: product },
+        productId: { type: mongoose.ObjectId, ref: "product" },
         price: { type: Number, required: true },
         qty: { type: Number, required: true, default: 1 },
         size: { type: String, required: true },
@@ -26,6 +27,12 @@ orderSchema.methods.toJSON = function () {
   delete obj.createAt;
   return obj;
 };
+
+orderSchema.post("save", async function () {
+  const cart = await Cart.findOne({ userId: this.userId });
+  cart.items = [];
+  await cart.save();
+});
 
 const Order = mongoose.model("Order", orderSchema);
 module.exports = Order;
